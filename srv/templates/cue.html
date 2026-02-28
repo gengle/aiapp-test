@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CUE Playground — Greg's Monitoring App</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/cue.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/theme/material-darker.min.css" />
+</head>
+<body>
+  <main class="cue-page">
+    <nav class="topnav">
+      <a href="/">&larr; Home</a>
+      <span class="nav-title">CUE Playground</span>
+      <span class="nav-spacer"></span>
+    </nav>
+
+    <div class="toolbar">
+      <button id="runBtn" class="run-btn" title="Ctrl+Enter">&#9654; Run</button>
+      <select id="formatSelect">
+        <option value="json" selected>JSON</option>
+        <option value="yaml">YAML</option>
+        <option value="text">Text</option>
+      </select>
+      <span id="status" class="status"></span>
+    </div>
+
+    <div class="editor-grid">
+      <div class="pane">
+        <div class="pane-header">Input <span class="pane-hint">CUE</span></div>
+        <textarea id="cueInput">#Greeting: {
+  who:     string
+  message: "Hello, \(who)!"
+}
+
+greeting: #Greeting & {
+  who: "World"
+}
+
+list: [1, 2, 3]
+sum:  list[0] + list[1] + list[2]
+</textarea>
+      </div>
+      <div class="pane">
+        <div class="pane-header">Output <span class="pane-hint" id="outputFormat">JSON</span></div>
+        <textarea id="cueOutput" readonly></textarea>
+      </div>
+    </div>
+
+    <div class="playground-footer">
+      <div class="qr-code" id="qrcode"></div>
+      <p class="qr-label">Scan to open on your phone</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/yaml/yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script>
+    // Editors
+    var inputEditor = CodeMirror.fromTextArea(document.getElementById('cueInput'), {
+      mode: 'javascript',
+      theme: 'material-darker',
+      lineNumbers: true,
+      tabSize: 2,
+      indentWithTabs: true,
+      lineWrapping: true,
+      autofocus: true
+    });
+
+    var outputEditor = CodeMirror.fromTextArea(document.getElementById('cueOutput'), {
+      mode: 'javascript',
+      theme: 'material-darker',
+      lineNumbers: true,
+      readOnly: true,
+      lineWrapping: true
+    });
+
+    var formatSelect = document.getElementById('formatSelect');
+    var statusEl = document.getElementById('status');
+    var outputFormatEl = document.getElementById('outputFormat');
+
+    function setOutputMode(fmt) {
+      var mode = fmt === 'yaml' ? 'yaml' : 'javascript';
+      outputEditor.setOption('mode', mode);
+      outputFormatEl.textContent = fmt.toUpperCase();
+    }
+
+    formatSelect.addEventListener('change', function() {
+      setOutputMode(this.value);
+    });
+
+    function run() {
+      var code = inputEditor.getValue();
+      var format = formatSelect.value;
+      var btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Running...';
+      statusEl.textContent = '';
+      statusEl.className = 'status';
+
+      fetch('/api/tools/cue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, format: format })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.error) {
+          outputEditor.setValue(data.error);
+          statusEl.textContent = 'Error';
+          statusEl.className = 'status status-err';
+        } else {
+          outputEditor.setValue(data.output);
+          statusEl.textContent = 'OK';
+          statusEl.className = 'status status-ok';
+        }
+      })
+      .catch(function(err) {
+        outputEditor.setValue('Request failed: ' + err.message);
+        statusEl.textContent = 'Error';
+        statusEl.className = 'status status-err';
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.textContent = '\u25B6 Run';
+      });
+    }
+
+    document.getElementById('runBtn').addEventListener('click', run);
+
+    // Ctrl+Enter / Cmd+Enter to run
+    inputEditor.setOption('extraKeys', {
+      'Ctrl-Enter': run,
+      'Cmd-Enter': run
+    });
+
+    // QR code
+    var qr = qrcode(0, 'M');
+    qr.addData({{.PageURL}});
+    qr.make();
+    document.getElementById('qrcode').innerHTML = qr.createSvgTag(3, 0);
+  </script>
+</body>
+</html>
