@@ -1,0 +1,19 @@
+[Unit]
+Description=Greg's Monitoring App
+After=network.target
+
+[Service]
+Type=simple
+User=exedev
+Group=exedev
+WorkingDirectory=/home/exedev/monitoring-app
+ExecStart=/home/exedev/monitoring-app/monitoring-app --listen=:8080
+Restart=always
+RestartSec=5
+Environment=HOME=/home/exedev
+Environment=USER=exedev
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

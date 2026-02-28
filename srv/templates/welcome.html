@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Greg's Monitoring App</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Greg's Monitoring App</h1>
+
+      <section class="intro">
+        <p>Welcome to the monitoring dashboard.</p>
+      </section>
+
+      <div class="user-info">
+        <p class="user-status">
+          {{if .UserEmail}}
+          Signed in as <strong>{{.UserEmail}}</strong>
+          {{else}}
+          Not signed in
+          {{end}}
+        </p>
+        <div class="auth-buttons">
+          {{if .UserEmail}}
+          <form method="POST" action="{{.LogoutURL}}" style="display:inline">
+            <button type="submit">logout</button>
+          </form>
+          {{else}}
+          <a href="{{.LoginURL}}">login</a>
+          {{end}}
+        </div>
+      </div>
+
+      {{if .VisitCount}}
+      <p class="counter">You've viewed this page <strong>{{.VisitCount}}</strong> times.</p>
+      {{end}}
+    </main>
+
+    <script src="/static/script.js"></script>
+  </body>
+</html>

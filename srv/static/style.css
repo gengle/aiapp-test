@@ -1,0 +1,62 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0f1117;
+  color: #e1e4e8;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+main {
+  max-width: 640px;
+  width: 100%;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+h1 {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #58a6ff;
+  margin-bottom: 1rem;
+}
+
+.intro p {
+  font-size: 1.1rem;
+  color: #8b949e;
+  margin-bottom: 2rem;
+}
+
+.user-info {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: #161b22;
+  border-radius: 8px;
+  border: 1px solid #30363d;
+}
+
+.user-status { font-size: 0.95rem; color: #8b949e; }
+.user-status strong { color: #e1e4e8; }
+
+.auth-buttons { margin-top: 0.5rem; }
+.auth-buttons a, .auth-buttons button {
+  background: #238636;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1.2rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.auth-buttons a:hover, .auth-buttons button:hover { background: #2ea043; }
+
+.counter {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+  color: #8b949e;
+}
+.counter strong { color: #58a6ff; }
