@@ -154,8 +154,8 @@ func (s *Server) setUpDatabase(dbPath string) error {
 func (s *Server) Serve(addr string) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.HandleRoot)
-	mux.HandleFunc("GET /api/stats", requireAuth(s.HandleStatsAPI))
-	mux.HandleFunc("GET /stats", requireAuth(s.HandleStatsPage))
+	mux.HandleFunc("GET /api/stats", s.HandleStatsAPI)
+	mux.HandleFunc("GET /stats", s.HandleStatsPage)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(s.StaticDir))))
 	slog.Info("starting server", "addr", addr)
 	return http.ListenAndServe(addr, mux)
