@@ -65,43 +65,53 @@ func (s *Server) HandleCueEval(w http.ResponseWriter, r *http.Request) {
 	if format == "" {
 		format = "json"
 	}
-	if format != "json" && format != "yaml" && format != "text" {
-		jsonError(w, "format must be json, yaml, or text", http.StatusBadRequest)
+	if format != "json" && format != "yaml" && format != "text" && format != "ast" {
+		jsonError(w, "format must be json, yaml, text, or ast", http.StatusBadRequest)
 		return
 	}
-
-	// Write code to a temp file
-	tmpFile, err := os.CreateTemp("", "cue-playground-*.cue")
-	if err != nil {
-		jsonError(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-	defer os.Remove(tmpFile.Name())
-
-	if _, err := tmpFile.WriteString(req.Code); err != nil {
-		tmpFile.Close()
-		jsonError(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-	tmpFile.Close()
-
-	// Run cue export with a timeout
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-	defer cancel()
-
-	args := []string{"export", "--out", format, tmpFile.Name()}
-	cmd := exec.CommandContext(ctx, "cue", args...)
-
-	output, err := cmd.CombinedOutput()
 
 	resp := cueResponse{}
-	if err != nil {
-		resp.Error = strings.TrimSpace(string(output))
-		if resp.Error == "" {
+
+	if format == "ast" {
+		// Parse AST in-process using CUE Go library
+		result, err := parseCueAST(req.Code)
+		if err != nil {
 			resp.Error = err.Error()
+		} else {
+			resp.Output = result
 		}
 	} else {
-		resp.Output = string(output)
+		// Write code to a temp file
+		tmpFile, err := os.CreateTemp("", "cue-playground-*.cue")
+		if err != nil {
+			jsonError(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+		defer os.Remove(tmpFile.Name())
+
+		if _, err := tmpFile.WriteString(req.Code); err != nil {
+			tmpFile.Close()
+			jsonError(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+		tmpFile.Close()
+
+		// Run cue export with a timeout
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+
+		args := []string{"export", "--out", format, tmpFile.Name()}
+		cmd := exec.CommandContext(ctx, "cue", args...)
+
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			resp.Error = strings.TrimSpace(string(output))
+			if resp.Error == "" {
+				resp.Error = err.Error()
+			}
+		} else {
+			resp.Output = string(output)
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
