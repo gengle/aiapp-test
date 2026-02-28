@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/cue.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/theme/material-darker.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/marked-highlight@2.2.1/styles/github-dark.min.css" />
 </head>
 <body>
   <main class="cue-page">
@@ -15,23 +16,26 @@
       <a href="/">&larr; Home</a>
       <span class="nav-title">CUE Playground</span>
       <span class="nav-spacer"></span>
+      <button id="chatToggle" class="chat-toggle-btn" title="Toggle CUE Assistant">🤖 Assistant</button>
     </nav>
 
-    <div class="toolbar">
-      <button id="runBtn" class="run-btn" title="Ctrl+Enter">&#9654; Run</button>
-      <select id="formatSelect">
-        <option value="json" selected>JSON</option>
-        <option value="yaml">YAML</option>
-        <option value="text">Text</option>
-        <option value="ast">AST</option>
-      </select>
-      <span id="status" class="status"></span>
-    </div>
+    <div class="workspace">
+      <div class="editor-col">
+        <div class="toolbar">
+          <button id="runBtn" class="run-btn" title="Ctrl+Enter">&#9654; Run</button>
+          <select id="formatSelect">
+            <option value="json" selected>JSON</option>
+            <option value="yaml">YAML</option>
+            <option value="text">Text</option>
+            <option value="ast">AST</option>
+          </select>
+          <span id="status" class="status"></span>
+        </div>
 
-    <div class="editor-grid">
-      <div class="pane">
-        <div class="pane-header">Input <span class="pane-hint">CUE</span></div>
-        <textarea id="cueInput">#Greeting: {
+        <div class="editor-grid">
+          <div class="pane">
+            <div class="pane-header">Input <span class="pane-hint">CUE</span></div>
+            <textarea id="cueInput">#Greeting: {
   who:     string
   message: "Hello, \(who)!"
 }
@@ -43,16 +47,42 @@ greeting: #Greeting & {
 list: [1, 2, 3]
 sum:  list[0] + list[1] + list[2]
 </textarea>
-      </div>
-      <div class="pane">
-        <div class="pane-header">Output <span class="pane-hint" id="outputFormat">JSON</span></div>
-        <textarea id="cueOutput" readonly></textarea>
-      </div>
-    </div>
+          </div>
+          <div class="pane">
+            <div class="pane-header">Output <span class="pane-hint" id="outputFormat">JSON</span></div>
+            <textarea id="cueOutput" readonly></textarea>
+          </div>
+        </div>
 
-    <div class="playground-footer">
-      <div class="qr-code" id="qrcode"></div>
-      <p class="qr-label">Scan to open on your phone</p>
+        <div class="playground-footer">
+          <div class="qr-code" id="qrcode"></div>
+          <p class="qr-label">Scan to open on your phone</p>
+        </div>
+      </div>
+
+      <!-- Chat panel -->
+      <div class="chat-panel" id="chatPanel">
+        <div class="chat-header">
+          <span>🤖 CUE Assistant</span>
+          <button id="chatClose" class="chat-close">&times;</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-msg assistant">
+            <div class="chat-bubble">Hi! I'm your CUE language assistant. I can see your editor code and help you:
+              <ul>
+                <li>Write &amp; debug CUE schemas</li>
+                <li>Convert JSON/YAML to CUE</li>
+                <li>Explain CUE concepts</li>
+                <li>Generate configurations</li>
+              </ul>
+              Ask me anything!</div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <textarea id="chatInput" placeholder="Ask about CUE..." rows="2"></textarea>
+          <button id="chatSend" class="chat-send-btn" title="Send">➤</button>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -60,8 +90,9 @@ sum:  list[0] + list[1] + list[2]
   <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/javascript/javascript.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/yaml/yaml.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script>
-    // Editors
+    // ── Editors ──
     var inputEditor = CodeMirror.fromTextArea(document.getElementById('cueInput'), {
       mode: 'javascript',
       theme: 'material-darker',
@@ -99,7 +130,7 @@ sum:  list[0] + list[1] + list[2]
       var format = formatSelect.value;
       var btn = document.getElementById('runBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ Running...';
+      btn.textContent = '\u23f3 Running...';
       statusEl.textContent = '';
       statusEl.className = 'status';
 
@@ -132,18 +163,161 @@ sum:  list[0] + list[1] + list[2]
     }
 
     document.getElementById('runBtn').addEventListener('click', run);
+    inputEditor.setOption('extraKeys', { 'Ctrl-Enter': run, 'Cmd-Enter': run });
 
-    // Ctrl+Enter / Cmd+Enter to run
-    inputEditor.setOption('extraKeys', {
-      'Ctrl-Enter': run,
-      'Cmd-Enter': run
-    });
-
-    // QR code
+    // ── QR code ──
     var qr = qrcode(0, 'M');
     qr.addData({{.PageURL}});
     qr.make();
     document.getElementById('qrcode').innerHTML = qr.createSvgTag(3, 0);
+
+    // ── Chat ──
+    var chatPanel = document.getElementById('chatPanel');
+    var chatMessages = document.getElementById('chatMessages');
+    var chatInput = document.getElementById('chatInput');
+    var chatSendBtn = document.getElementById('chatSend');
+    var chatHistory = []; // {role, content} array for context
+
+    document.getElementById('chatToggle').addEventListener('click', function() {
+      chatPanel.classList.toggle('open');
+      if (chatPanel.classList.contains('open')) {
+        chatInput.focus();
+      }
+    });
+    document.getElementById('chatClose').addEventListener('click', function() {
+      chatPanel.classList.remove('open');
+    });
+
+    function appendMessage(role, html) {
+      var div = document.createElement('div');
+      div.className = 'chat-msg ' + role;
+      var bubble = document.createElement('div');
+      bubble.className = 'chat-bubble';
+      bubble.innerHTML = html;
+      div.appendChild(bubble);
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // Add "Apply to Editor" buttons for code blocks
+      if (role === 'assistant') {
+        bubble.querySelectorAll('pre code').forEach(function(codeEl) {
+          var btn = document.createElement('button');
+          btn.className = 'apply-code-btn';
+          btn.textContent = 'Apply to Editor';
+          btn.addEventListener('click', function() {
+            inputEditor.setValue(codeEl.textContent);
+            btn.textContent = '\u2713 Applied';
+            setTimeout(function() { btn.textContent = 'Apply to Editor'; }, 1500);
+          });
+          codeEl.parentElement.appendChild(btn);
+        });
+      }
+      return bubble;
+    }
+
+    function escapeHtml(s) {
+      var d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function sendChat() {
+      var text = chatInput.value.trim();
+      if (!text) return;
+
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      appendMessage('user', escapeHtml(text));
+
+      chatHistory.push({ role: 'user', content: text });
+
+      chatSendBtn.disabled = true;
+      chatInput.disabled = true;
+
+      var assistantBubble = appendMessage('assistant', '<span class="typing">Thinking...</span>');
+      var fullText = '';
+
+      fetch('/api/tools/cue/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: chatHistory,
+          code: inputEditor.getValue()
+        })
+      }).then(function(response) {
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+
+        function processChunk(result) {
+          if (result.done) {
+            chatHistory.push({ role: 'assistant', content: fullText });
+            chatSendBtn.disabled = false;
+            chatInput.disabled = false;
+            chatInput.focus();
+            // Final render
+            assistantBubble.innerHTML = marked.parse(fullText);
+            addApplyButtons(assistantBubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return;
+          }
+
+          buffer += decoder.decode(result.value, { stream: true });
+          var lines = buffer.split('\n');
+          buffer = lines.pop(); // keep incomplete line
+
+          lines.forEach(function(line) {
+            if (!line.startsWith('data: ')) return;
+            var data = line.slice(6);
+            if (data === '[DONE]') return;
+            try {
+              var evt = JSON.parse(data);
+              if (evt.type === 'content_block_delta' && evt.delta && evt.delta.text) {
+                fullText += evt.delta.text;
+                assistantBubble.innerHTML = marked.parse(fullText) + '<span class="cursor">\u2588</span>';
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+              }
+            } catch(e) {}
+          });
+
+          return reader.read().then(processChunk);
+        }
+
+        return reader.read().then(processChunk);
+      }).catch(function(err) {
+        assistantBubble.innerHTML = '<span class="chat-error">Error: ' + escapeHtml(err.message) + '</span>';
+        chatSendBtn.disabled = false;
+        chatInput.disabled = false;
+      });
+    }
+
+    function addApplyButtons(bubble) {
+      bubble.querySelectorAll('pre code').forEach(function(codeEl) {
+        if (codeEl.parentElement.querySelector('.apply-code-btn')) return;
+        var btn = document.createElement('button');
+        btn.className = 'apply-code-btn';
+        btn.textContent = 'Apply to Editor';
+        btn.addEventListener('click', function() {
+          inputEditor.setValue(codeEl.textContent);
+          btn.textContent = '\u2713 Applied';
+          setTimeout(function() { btn.textContent = 'Apply to Editor'; }, 1500);
+        });
+        codeEl.parentElement.appendChild(btn);
+      });
+    }
+
+    chatSendBtn.addEventListener('click', sendChat);
+    chatInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
+    // Auto-resize textarea
+    chatInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
   </script>
 </body>
 </html>

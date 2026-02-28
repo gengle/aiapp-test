@@ -158,6 +158,7 @@ func (s *Server) Serve(addr string) error {
 	mux.HandleFunc("GET /stats", s.HandleStatsPage)
 	mux.HandleFunc("GET /tools/cue", s.HandleCuePlayground)
 	mux.HandleFunc("POST /api/tools/cue", s.HandleCueEval)
+	mux.HandleFunc("POST /api/tools/cue/chat", s.HandleCueChat)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(s.StaticDir))))
 	slog.Info("starting server", "addr", addr)
 	return http.ListenAndServe(addr, mux)
