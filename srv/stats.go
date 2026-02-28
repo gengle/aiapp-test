@@ -403,19 +403,37 @@ func (s *Server) HandleStatsAPI(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// publicBaseURL reconstructs the public-facing base URL from proxy headers.
+func publicBaseURL(r *http.Request) string {
+	scheme := r.Header.Get("X-Forwarded-Proto")
+	if scheme == "" {
+		scheme = "https"
+	}
+	host := r.Header.Get("X-Forwarded-Host")
+	if host == "" {
+		host = r.Host
+	}
+	return scheme + "://" + host
+}
+
 // HandleStatsPage renders the stats HTML page.
 func (s *Server) HandleStatsPage(w http.ResponseWriter, r *http.Request) {
 	userEmail := strings.TrimSpace(r.Header.Get("X-ExeDev-Email"))
 	stats := gatherStats(s.Hostname)
+	base := publicBaseURL(r)
 
 	data := struct {
-		UserEmail string
-		Stats     ServerStats
-		LogoutURL string
+		UserEmail  string
+		Stats      ServerStats
+		LogoutURL  string
+		PageURL    string
+		CurlCmd    string
 	}{
 		UserEmail: userEmail,
 		Stats:     stats,
 		LogoutURL: "/__exe.dev/logout",
+		PageURL:   base + "/stats",
+		CurlCmd:   "curl -s " + base + "/api/stats | jq",
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

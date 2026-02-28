@@ -88,11 +88,57 @@ body { align-items: flex-start; }
 .bar-mem { background: #d29922; }
 .bar-disk { background: #3fb950; }
 
-.api-hint {
-  margin-top: 2rem;
-  font-size: 0.85rem;
-  color: #484f58;
+/* QR + curl section */
+.qr-section { margin-top: 1rem; }
+.qr-row {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+.qr-code {
+  flex-shrink: 0;
   text-align: center;
 }
-.api-hint a { color: #58a6ff; text-decoration: none; }
-.api-hint code { background: #161b22; padding: 0.15rem 0.4rem; border-radius: 4px; }
+.qr-code svg { border-radius: 8px; }
+.qr-code svg rect { fill: #161b22; }
+.qr-code svg path { fill: #58a6ff; }
+.qr-label {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #484f58;
+}
+.curl-block { flex: 1; min-width: 0; }
+.curl-block h2 { font-size: 1rem; color: #58a6ff; margin-bottom: 0.75rem; }
+.curl-cmd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+}
+.curl-cmd code {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 0.85rem;
+  color: #e1e4e8;
+  white-space: nowrap;
+  flex: 1;
+}
+.copy-btn {
+  flex-shrink: 0;
+  background: none;
+  border: 1px solid #30363d;
+  color: #8b949e;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.copy-btn:hover { background: #21262d; color: #e1e4e8; }
+.curl-hint {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #484f58;
+}

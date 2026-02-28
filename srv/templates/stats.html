@@ -153,11 +153,43 @@
         </div>
       </section>
 
-      <p class="api-hint">REST API: <a href="/api/stats"><code>GET /api/stats</code></a></p>
+      <!-- QR Code & curl -->
+      <section class="section qr-section">
+        <div class="qr-row">
+          <div class="qr-code">
+            <div id="qrcode"></div>
+            <p class="qr-label">Scan to open on your phone</p>
+          </div>
+          <div class="curl-block">
+            <h2>REST API</h2>
+            <div class="curl-cmd" id="curlCmd">
+              <code>{{.CurlCmd}}</code>
+              <button class="copy-btn" onclick="copyCmd()" title="Copy to clipboard">📋</button>
+            </div>
+            <p class="curl-hint">Returns JSON with all server stats</p>
+          </div>
+        </div>
+      </section>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script>
+      // Generate QR code
+      var qr = qrcode(0, 'M');
+      qr.addData({{.PageURL}});
+      qr.make();
+      document.getElementById('qrcode').innerHTML = qr.createSvgTag(4, 0);
+
+      function copyCmd() {
+        var text = document.querySelector('#curlCmd code').textContent;
+        navigator.clipboard.writeText(text).then(function() {
+          var btn = document.querySelector('.copy-btn');
+          btn.textContent = '✓';
+          setTimeout(function() { btn.textContent = '📋'; }, 1500);
+        });
+      }
+
       // Auto-refresh every 5 seconds
-      setTimeout(() => location.reload(), 5000);
+      setTimeout(function() { location.reload(); }, 5000);
     </script>
   </body>
 </html>
