@@ -24,6 +24,7 @@
         </p>
         <div class="auth-buttons">
           {{if .UserEmail}}
+          <a href="/stats">Server Stats</a>
           <form method="POST" action="{{.LogoutURL}}" style="display:inline">
             <button type="submit">logout</button>
           </form>

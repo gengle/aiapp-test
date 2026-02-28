@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Server Stats — Greg's Monitoring App</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/stats.css" />
+  </head>
+  <body>
+    <main class="stats-page">
+      <nav class="topnav">
+        <a href="/">← Home</a>
+        <span class="nav-user">{{.UserEmail}}</span>
+        <form method="POST" action="{{.LogoutURL}}" style="display:inline">
+          <button type="submit" class="btn-sm">logout</button>
+        </form>
+      </nav>
+
+      <h1>Server Stats</h1>
+      <p class="ts">{{.Stats.Timestamp}}</p>
+
+      <!-- Overview cards -->
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-label">Hostname</div>
+          <div class="card-value">{{.Stats.Hostname}}</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Uptime</div>
+          <div class="card-value">{{.Stats.Uptime.Human}}</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Load (1 / 5 / 15)</div>
+          <div class="card-value">{{printf "%.2f" .Stats.Load.Load1}} / {{printf "%.2f" .Stats.Load.Load5}} / {{printf "%.2f" .Stats.Load.Load15}}</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Processes</div>
+          <div class="card-value">{{.Stats.Process.Running}} running / {{.Stats.Process.Total}} total</div>
+        </div>
+      </div>
+
+      <!-- CPU -->
+      <section class="section">
+        <h2>CPU</h2>
+        <div class="stat-row">
+          <span class="stat-label">Model</span>
+          <span class="stat-val">{{.Stats.CPU.ModelName}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Cores</span>
+          <span class="stat-val">{{.Stats.CPU.Cores}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Usage</span>
+          <span class="stat-val">
+            <div class="bar-wrap"><div class="bar" style="width:{{printf "%.1f" .Stats.CPU.UsagePct}}%"></div></div>
+            {{printf "%.1f" .Stats.CPU.UsagePct}}%
+          </span>
+        </div>
+      </section>
+
+      <!-- Memory -->
+      <section class="section">
+        <h2>Memory</h2>
+        <div class="stat-row">
+          <span class="stat-label">Used / Total</span>
+          <span class="stat-val">{{.Stats.Memory.UsedHuman}} / {{.Stats.Memory.TotalHuman}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Available</span>
+          <span class="stat-val">{{.Stats.Memory.AvailableHuman}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Usage</span>
+          <span class="stat-val">
+            <div class="bar-wrap"><div class="bar bar-mem" style="width:{{printf "%.1f" .Stats.Memory.UsedPct}}%"></div></div>
+            {{printf "%.1f" .Stats.Memory.UsedPct}}%
+          </span>
+        </div>
+      </section>
+
+      <!-- Disk -->
+      <section class="section">
+        <h2>Disk</h2>
+        {{range .Stats.Disk}}
+        <div class="subsection">
+          <div class="stat-row">
+            <span class="stat-label">{{.Filesystem}}</span>
+            <span class="stat-val mono">{{.Mountpoint}}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Used / Total</span>
+            <span class="stat-val">{{.UsedHuman}} / {{.TotalHuman}} ({{printf "%.1f" .UsedPct}}%)</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Available</span>
+            <span class="stat-val">{{.AvailHuman}}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Usage</span>
+            <span class="stat-val">
+              <div class="bar-wrap"><div class="bar bar-disk" style="width:{{printf "%.1f" .UsedPct}}%"></div></div>
+            </span>
+          </div>
+        </div>
+        {{end}}
+      </section>
+
+      <!-- Network -->
+      <section class="section">
+        <h2>Network</h2>
+        {{range .Stats.Network}}
+        <div class="subsection">
+          <div class="stat-row">
+            <span class="stat-label">Interface</span>
+            <span class="stat-val mono">{{.Iface}}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">RX</span>
+            <span class="stat-val">{{.RxHuman}}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">TX</span>
+            <span class="stat-val">{{.TxHuman}}</span>
+          </div>
+        </div>
+        {{end}}
+      </section>
+
+      <!-- Go Runtime -->
+      <section class="section">
+        <h2>Go Runtime</h2>
+        <div class="stat-row">
+          <span class="stat-label">Version</span>
+          <span class="stat-val">{{.Stats.Go.Version}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Goroutines</span>
+          <span class="stat-val">{{.Stats.Go.Goroutines}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Heap Alloc</span>
+          <span class="stat-val">{{.Stats.Go.HeapAlloc}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Heap Sys</span>
+          <span class="stat-val">{{.Stats.Go.HeapSys}}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">GC Cycles</span>
+          <span class="stat-val">{{.Stats.Go.NumGC}}</span>
+        </div>
+      </section>
+
+      <p class="api-hint">REST API: <a href="/api/stats"><code>GET /api/stats</code></a></p>
+    </main>
+    <script>
+      // Auto-refresh every 5 seconds
+      setTimeout(() => location.reload(), 5000);
+    </script>
+  </body>
+</html>

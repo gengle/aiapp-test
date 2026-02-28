@@ -1,0 +1,98 @@
+/* Stats page overrides */
+body { align-items: flex-start; }
+
+.stats-page {
+  max-width: 860px;
+  text-align: left;
+  padding: 2rem 2rem 4rem;
+}
+
+.topnav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+.topnav a { color: #58a6ff; text-decoration: none; }
+.topnav a:hover { text-decoration: underline; }
+.nav-user { margin-left: auto; color: #8b949e; }
+.btn-sm {
+  background: #21262d;
+  color: #c9d1d9;
+  border: 1px solid #30363d;
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.btn-sm:hover { background: #30363d; }
+
+.stats-page h1 { text-align: left; margin-bottom: 0.25rem; }
+.ts { color: #484f58; font-size: 0.85rem; margin-bottom: 1.5rem; font-family: monospace; }
+
+/* Cards */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+.card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 1rem;
+}
+.card-label { font-size: 0.75rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
+.card-value { font-size: 1.05rem; color: #e1e4e8; font-weight: 600; }
+
+/* Sections */
+.section {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+.section h2 { font-size: 1rem; color: #58a6ff; margin-bottom: 0.75rem; }
+
+.subsection { margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid #21262d; }
+.subsection:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.3rem 0;
+  font-size: 0.9rem;
+}
+.stat-label { color: #8b949e; min-width: 140px; flex-shrink: 0; }
+.stat-val { color: #e1e4e8; text-align: right; display: flex; align-items: center; gap: 0.75rem; }
+.mono { font-family: monospace; font-size: 0.85rem; }
+
+/* Progress bars */
+.bar-wrap {
+  width: 120px;
+  height: 8px;
+  background: #21262d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: #58a6ff;
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+.bar-mem { background: #d29922; }
+.bar-disk { background: #3fb950; }
+
+.api-hint {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  color: #484f58;
+  text-align: center;
+}
+.api-hint a { color: #58a6ff; text-decoration: none; }
+.api-hint code { background: #161b22; padding: 0.15rem 0.4rem; border-radius: 4px; }
